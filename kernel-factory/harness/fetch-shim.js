@@ -58,15 +58,24 @@ function fetchImpl(url, opts = {}) {
             return resolve(fetchImpl(new URL(location, u).toString(), opts));
           }
           const h = new Headers(res.headers);
-          resolve({
+          const resp = {
             status,
+            statusText: res.statusMessage || "",
             ok: status >= 200 && status < 300,
             headers: h,
             url: u.toString(),
+            body: new ReadableStream({
+              start(controller) {
+                controller.enqueue(buf);
+                controller.close();
+              },
+            }),
             async text() { return buf.toString("utf8"); },
             async json() { return JSON.parse(buf.toString("utf8")); },
             async arrayBuffer() { return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength); },
-          });
+            async clone() { return resp; },
+          };
+          resolve(resp);
         } catch (e) { reject(e); }
       });
     });
