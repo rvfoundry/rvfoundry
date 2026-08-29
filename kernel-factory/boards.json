@@ -1,0 +1,52 @@
+{
+  "boards": [
+    {
+      "id": "sophgo-sg2044",
+      "vendor": "Sophgo",
+      "chip": "SG2044",
+      "cores": 64,
+      "freq_ghz": 2.6,
+      "rvv_version": "1.0",
+      "vlen_bits": 128,
+      "march": "rv64gcv",
+      "class": "server",
+      "notes": "Monte Cimone v3 reference node"
+    },
+    {
+      "id": "spacemit-x60",
+      "vendor": "SpacemiT",
+      "chip": "X60 (K1 family)",
+      "cores": 8,
+      "freq_ghz": 1.6,
+      "rvv_version": "1.0",
+      "vlen_bits": 256,
+      "march": "rv64gcv_zvl256b",
+      "class": "sbc",
+      "notes": "Orange Pi RV2 / BPI-F3; primary OpenSolvers benchmark board"
+    },
+    {
+      "id": "spacemit-k3",
+      "vendor": "SpacemiT",
+      "chip": "K3 (X100)",
+      "cores": 8,
+      "freq_ghz": 2.4,
+      "rvv_version": "1.0",
+      "vlen_bits": 1024,
+      "march": "rv64gcv_zvl1024b",
+      "class": "ai",
+      "notes": "Milk-V Jupiter 2; RVA23, 60 TOPS NPU on A100 cores"
+    },
+    {
+      "id": "thead-c908",
+      "vendor": "T-Head",
+      "chip": "C908",
+      "cores": 8,
+      "freq_ghz": 2.0,
+      "rvv_version": "0.7.1",
+      "vlen_bits": 128,
+      "march": "rv64gcv0p7",
+      "class": "legacy",
+      "notes": "RVV 0.7.1 legacy — many boards in the field still run this"
+    }
+  ]
+}
