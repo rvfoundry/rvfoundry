@@ -50,7 +50,8 @@ int main(int argc, char **argv) {
     /* edge cases sprinkled in */
     x[7] = 0.0;       y0[7] = y1[7] = -0.0;
     x[13] = 5e-324;   y0[13] = y1[13] = 1.0;   /* denormal input */
-    x[99] = 1e300;    y0[99] = y1[99] = 1e-300; /* large finite, no overflow */
+    x[99] = 1e140;    y0[99] = y1[99] = 1e-140; /* large finite: after axpy y~2.5e140,
+                                                   dot term ~2.5e280 — no overflow */
     x[101] = -0.0;    y0[101] = y1[101] = 3.0;
 
     double t0 = now_us();
@@ -65,12 +66,28 @@ int main(int argc, char **argv) {
         if (d > max_abs) max_abs = d;
     }
 
+    /* Neutralize the axpy outlier before the dot measurement: after 50 axpy
+     * reps, y0[99] ~ -1.25e142 (and x[99]=1e140) makes the single product
+     * ~ -1.25e282, which dominates the sum and masks reduction-order
+     * differences. Dot must measure realistic data. The axpy gate above
+     * already verified bit-exactness including all outliers. */
+    double x99 = x[99], y99 = y0[99];
+    x[99] = x[98];
+    y0[99] = y1[99] = y0[98];
+
     double ds = dot_scalar(n, x, y0);
     double t3 = now_us();
     for (int r = 0; r < reps; ++r) (void)dot_rvv(n, x, y1);
     double t4 = now_us();
     double dr = dot_rvv(n, x, y1);
-    double dot_rel = (fabs(ds) > 0.0) ? fabs(dr - ds) / fabs(ds) : fabs(dr - ds);
+    x[99] = x99;
+    y0[99] = y1[99] = y99;
+    /* robust relative diff: never 0/0, never inf from a zero denominator */
+    double denom = fabs(ds) > fabs(dr) ? fabs(ds) : fabs(dr);
+    if (denom < 1e-300) denom = 1e-300;
+    double dot_rel = fabs(dr - ds) / denom;
+    size_t dot_offenders = count_nan_inf(x, n) + count_nan_inf(y1, n)
+                         + (isnan(ds) || isinf(ds)) + (isnan(dr) || isinf(dr));
 
     printf("kernel=axpy impl=scalar time_us=%.1f\n", (t1 - t0) / reps);
     printf("kernel=axpy impl=rvv time_us=%.1f\n", (t2 - t1) / reps);
@@ -78,8 +95,8 @@ int main(int argc, char **argv) {
            max_abs, count_nan_inf(y1, n));
     printf("kernel=dot impl=scalar time_us=%.1f\n", (t3 - t1) / reps);
     printf("kernel=dot impl=rvv time_us=%.1f\n", (t4 - t3) / reps);
-    printf("kernel=dot scalar=%.17g rvv=%.17g rel_diff=%.3e nan_offenders=%zu\n",
-           ds, dr, dot_rel, count_nan_inf(x, n) + count_nan_inf(y1, n));
+    printf("kernel=dot scalar=%.17g rvv=%.17g rel_diff=%.9e nan_offenders=%zu\n",
+           ds, dr, dot_rel, dot_offenders);
 
     free(x); free(y0); free(y1);
     return 0;

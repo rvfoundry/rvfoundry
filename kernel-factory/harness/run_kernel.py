@@ -76,19 +76,29 @@ def run_qemu(binary: Path, vlen: int, n: int, reps: int) -> str:
     return out.stdout
 
 
-def run_ssh(binary: Path, host: str, n: int, reps: int) -> str:
-    remote = f"/tmp/rvfoundry_kernel_bench_{binary.name}"
-    subprocess.run(["scp", "-q", str(binary), f"{host}:{remote}"], check=True)
+def run_ssh(host: str, n: int, reps: int) -> str:
+    """Build natively on the target board (its gcc, its hardware VLEN),
+    then run. This is the truth gate — no cross-compile, no emulation."""
+    remote_dir = "/tmp/rvfoundry_bench"
+    remote_src = f"{host}:{remote_dir}/"
+    subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"rm -rf {remote_dir} && mkdir -p {remote_dir}"],
+                   check=True, capture_output=True)
     try:
+        files = ["blas1.h", "axpy_scalar.c", "axpy_rvv.c",
+                 "dot_scalar.c", "dot_rvv.c", "driver.c"]
+        for f in files:
+            subprocess.run(["scp", "-q", str(KERNELS / f), remote_src], check=True)
+        subprocess.run(["scp", "-q", str(REPO / "harness" / "build_remote.sh"), remote_src],
+                       check=True)
         out = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", host, f"{remote} {n} {reps}"],
-            check=True,
-            capture_output=True,
-            text=True,
+            ["ssh", "-o", "BatchMode=yes", host,
+             f"cd {remote_dir} && sh build_remote.sh && ./kernel_bench {n} {reps}"],
+            check=True, capture_output=True, text=True,
         )
         return out.stdout
     finally:
-        subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"rm -f {remote}"], check=False)
+        subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"rm -rf {remote_dir}"],
+                       check=False)
 
 
 def parse(out: str) -> dict[str, dict]:
@@ -154,11 +164,11 @@ def main() -> int:
     args = ap.parse_args()
 
     with tempfile.TemporaryDirectory(prefix="rvf-") as tmp:
-        binary = build(Path(tmp))
         if args.runner == "qemu":
+            binary = build(Path(tmp))
             out = run_qemu(binary, args.vlen, args.n, args.reps)
         else:
-            out = run_ssh(binary, args.host, args.n, args.reps)
+            out = run_ssh(args.host, args.n, args.reps)
 
     rows = parse(out)
     ok, verdicts = apply_gates(rows)
