@@ -18,3 +18,7 @@ kernel-factory/results/*.csv
 # Editors
 .vscode/
 .idea/
+
+# Local build artifacts
+*.o
+kernel_bench
