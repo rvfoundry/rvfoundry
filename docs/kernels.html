@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel Factory — rvfoundry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="logo">rvfoundry</span>
+  <span class="tagline">RISC-V HPC &amp; scientific software factory</span>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="kernels.html" class="active">Kernel Factory</a>
+    <a href="farm.html">Build Farm</a>
+    <a href="roadmap.html">Roadmap</a>
+  </nav>
+</header>
+<main>
+  <h1>Kernel Factory</h1>
+  <p class="lead">
+    Auto-generate, tune, and verify RVV kernels per chip, per vector length —
+    with hard gates that make correctness bugs (the NaN class) impossible to ship.
+  </p>
+
+  <h2>The gates</h2>
+  <ul class="plain">
+    <li><span class="tag ok">gate 1</span> <strong>Correctness</strong> — bit-exact vs scalar reference (max_abs = 0) + NaN/Inf scan over randomized and edge-case inputs.</li>
+    <li><span class="tag ok">gate 2</span> <strong>Performance</strong> — measured speedup vs scalar baseline on a real board. Simulators are advisory; boards are truth.</li>
+  </ul>
+
+  <h2>Target kernels</h2>
+  <table>
+    <tr><th>Family</th><th>Kernel</th><th>Why</th></tr>
+    <tr><td class="k">GEMM</td><td>DGEMM / SGEMM</td><td>BLAS-3 core — HPL, QE, CP2K, R</td></tr>
+    <tr><td class="k">SpMV</td><td>CSR generic</td><td>AMG/ILU unstructured path (gather-bound, hard)</td></tr>
+    <tr><td class="k">SpMV</td><td>5/7-point stencil</td><td>Structured grids — the proven ~3.6x RISC-V win</td></tr>
+    <tr><td class="k">FFT</td><td>radix-2 / radix-4</td><td>QE pw.x, GROMACS Ewald; FFTW gap</td></tr>
+    <tr><td class="k">BLAS-1/2</td><td>axpy, dot, gemv</td><td>Krylov inner loops; OpenBLAS gemv NaN class lives here</td></tr>
+    <tr><td class="k">Banded</td><td>band GEMM / trsv</td><td>Band-matrix solvers (arXiv 2502.13839)</td></tr>
+  </table>
+
+  <h2>Board registry</h2>
+  <table>
+    <tr><th>Board</th><th>Chip</th><th>Cores</th><th>RVV</th><th>VLEN</th></tr>
+    <tr><td class="k">sophgo-sg2044</td><td>SG2044</td><td>64</td><td>1.0</td><td>128</td></tr>
+    <tr><td class="k">spacemit-x60</td><td>X60 (K1)</td><td>8</td><td>1.0</td><td>256</td></tr>
+    <tr><td class="k">spacemit-k3</td><td>K3 (X100)</td><td>8</td><td>1.0</td><td>1024</td></tr>
+    <tr><td class="k">thead-c908</td><td>C908</td><td>8</td><td>0.7.1 legacy</td><td>128</td></tr>
+  </table>
+  <p><code>kernel-factory/boards.json</code> is the machine-readable source of this table. VLEN is a first-class input to every generator.</p>
+
+  <h2>Strategy</h2>
+  <ul class="plain">
+    <li><span class="tag wip">1</span> Intrinsic generators — RVV C intrinsics from a kernel spec (VLEN, unroll, types)</li>
+    <li><span class="tag wip">2</span> Auto-vectorization probes — find where GCC/LLVM already wins and where it stalls</li>
+    <li><span class="tag wip">3</span> Assembly microkernels — only where intrinsics leave performance on the table</li>
+  </ul>
+
+  <h2>State of the art (why this exists)</h2>
+  <ul class="plain">
+    <li><span class="tag gap">bug</span> Stock OpenBLAS RVV <code>gemv_n</code> breaks real DFT SCF runs (OpenSolvers, 2026)</li>
+    <li><span class="tag gap">gap</span> FFTW RISC-V: "under active development," not shippable</li>
+    <li><span class="tag ok">data</span> Structure-aware stencil SpMV: ~3.6x vs generic MatMult on X60-class</li>
+    <li><span class="tag ok">data</span> MUMPS direct solves: RVV beats scalar ~1.5x at 512k dofs</li>
+  </ul>
+</main>
+<footer>
+  rvfoundry · MIT · github.com/rvfoundry/rvfoundry
+</footer>
+</body>
+</html>

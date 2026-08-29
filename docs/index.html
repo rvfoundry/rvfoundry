@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rvfoundry — RISC-V HPC &amp; scientific software factory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="logo">rvfoundry</span>
+  <span class="tagline">RISC-V HPC &amp; scientific software factory</span>
+  <nav>
+    <a href="index.html" class="active">Home</a>
+    <a href="kernels.html">Kernel Factory</a>
+    <a href="farm.html">Build Farm</a>
+    <a href="roadmap.html">Roadmap</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Make RISC-V a first-class <span class="accent">HPC platform</span>.</h1>
+    <p class="lead">
+      RISC-V hardware is here — 64-core SG2044 servers, X60 SBCs, 1024-bit
+      vector K3 chips. The software that would make them useful for HPC and
+      science is not. rvfoundry builds it: generated, verified RVV kernels
+      and a riscv64 build farm for the scientific Python stack.
+    </p>
+    <span class="pill">scaffolding · agent-driven · open source</span>
+  </section>
+
+  <h2>Two programs</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="k">scope 1</span>
+      <h3>Kernel Factory</h3>
+      <p>
+        Auto-generate and tune RVV kernels — GEMM, SpMV, FFT, BLAS-1/2 — per
+        chip and per vector length. Every kernel must pass bit-exact
+        correctness and real-board performance gates before it ships.
+      </p>
+      <p><a href="kernels.html">Details →</a></p>
+    </div>
+    <div class="card">
+      <span class="k">scope 2</span>
+      <h3>Build Farm</h3>
+      <p>
+        Build and publish riscv64 wheels and Bioconda recipes for the
+        scientific stack. AI agents triage build failures, patch recipes, and
+        gate on import-tests — so genomics and chemistry stop dying at
+        packaging.
+      </p>
+      <p><a href="farm.html">Details →</a></p>
+    </div>
+  </div>
+
+  <h2>Why now</h2>
+  <ul class="plain">
+    <li><span class="tag gap">gap</span> No vendor BLAS/FFTW for RISC-V — OpenBLAS RVV kernels ship correctness bugs that break production runs.</li>
+    <li><span class="tag gap">gap</span> PyPI riscv64 wheels: policy exists, almost nobody builds them.</li>
+    <li><span class="tag gap">gap</span> Bioconda coverage on riscv64 ≈ zero — the genomics blocker.</li>
+    <li><span class="tag wip">wip</span> conda-forge riscv64 is live but young (2026).</li>
+    <li><span class="tag ok">ready</span> Toolchain is here: GCC 14 RVV auto-vec, OpenMPI, Slurm, patched OpenBLAS.</li>
+  </ul>
+
+  <h2>Status</h2>
+  <ul class="plain">
+    <li><span class="tag wip">wip</span> Gate harness core — bit-exact compare + NaN scan, runnable without a board</li>
+    <li><span class="tag wip">wip</span> Board registry — SG2044 (VLEN 128), X60 (256), K3 (1024), C908 legacy</li>
+    <li><span class="tag wip">wip</span> Wheel recipe index — build deps → core → domain priority</li>
+    <li><span class="tag wip">wip</span> Triage classifier + agent runbook</li>
+    <li><span class="tag gap">next</span> Kernel generators; qemu/board build harness</li>
+  </ul>
+</main>
+<footer>
+  rvfoundry · MIT · github.com/rvfoundry/rvfoundry
+</footer>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap — rvfoundry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="logo">rvfoundry</span>
+  <span class="tagline">RISC-V HPC &amp; scientific software factory</span>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="kernels.html">Kernel Factory</a>
+    <a href="farm.html">Build Farm</a>
+    <a href="roadmap.html" class="active">Roadmap</a>
+  </nav>
+</header>
+<main>
+  <h1>Roadmap</h1>
+
+  <h2>Phase 1 — Prove the machinery (now)</h2>
+  <ul class="plain">
+    <li><span class="tag wip">wip</span> Gate harness: bit-exact compare + NaN scan (runnable, self-tested)</li>
+    <li><span class="tag wip">wip</span> Board registry + target model → compile flags per chip</li>
+    <li><span class="tag wip">wip</span> Wheel recipe index + triage classifier + agent runbook</li>
+    <li><span class="tag wip">wip</span> Dev site on GitHub Pages</li>
+  </ul>
+
+  <h2>Phase 2 — First kernels and wheels</h2>
+  <ul class="plain">
+    <li>Kernel generators: axpy/dot first (Krylov core), then DGEMM, then stencil SpMV</li>
+    <li>CI-on-board harness: GitHub Actions + self-hosted riscv64 runner</li>
+    <li>Build cython + numpy wheels for riscv64; import-test gates in CI</li>
+    <li>Publish first wheels to PyPI (manylinux_2_38_riscv64)</li>
+  </ul>
+
+  <h2>Phase 3 — Scale and domain push</h2>
+  <ul class="plain">
+    <li>Full GEMM/SpMV/FFT catalog across SG2044, X60, K3</li>
+    <li>Structure-aware sparse solver library (stencil dispatch + AMG smoothers)</li>
+    <li>Bioconda riscv64 subset: Biopython, pysam, rdkit, openbabel</li>
+    <li>RVV-aware profiler: vector utilization, vsetvli churn, gather stalls</li>
+  </ul>
+
+  <h2>Phase 4 — Beyond</h2>
+  <ul class="plain">
+    <li>Open NPU compiler/runtime for K3-class AI cores (IREE/TVM-style)</li>
+    <li>RISC-V HPC board validation suite (burn-in + STREAM/HPL/SpMV smoke)</li>
+    <li>RVV kernel factory as a service — push-button kernels for new chips</li>
+  </ul>
+
+  <h2>Principles</h2>
+  <ul class="plain">
+    <li>Boards are truth — no kernel ships on simulator numbers alone</li>
+    <li>Bit-exact or it doesn't ship — the NaN-bug class is a release blocker</li>
+    <li>One change per commit; AI agents do the volume, humans review the gates</li>
+  </ul>
+</main>
+<footer>
+  rvfoundry · MIT · github.com/rvfoundry/rvfoundry
+</footer>
+</body>
+</html>

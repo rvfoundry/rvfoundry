@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Farm — rvfoundry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="logo">rvfoundry</span>
+  <span class="tagline">RISC-V HPC &amp; scientific software factory</span>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="kernels.html">Kernel Factory</a>
+    <a href="farm.html" class="active">Build Farm</a>
+    <a href="roadmap.html">Roadmap</a>
+  </nav>
+</header>
+<main>
+  <h1>Build Farm</h1>
+  <p class="lead">
+    Build and publish riscv64 wheels + Bioconda recipes for the scientific
+    Python stack, with AI agents doing the triage. Turns "genomics dies at
+    Bioconda" into a solved problem.
+  </p>
+
+  <h2>Why</h2>
+  <ul class="plain">
+    <li><span class="tag gap">gap</span> PyPI manylinux riscv64 policy exists — almost nobody builds wheels for it</li>
+    <li><span class="tag gap">gap</span> Bioconda coverage on riscv64 ≈ zero</li>
+    <li><span class="tag wip">wip</span> conda-forge linux-riscv64 is live (2026) but young; Pixi supports RISC-V</li>
+    <li><span class="tag ok">ready</span> Debian trixie riscv64 already ships numpy, mpi4py, rdkit, gromacs, cp2k</li>
+  </ul>
+
+  <h2>Recipe pipeline</h2>
+  <ol>
+    <li>Pick a package from the index (priority order: build deps → core → domain)</li>
+    <li>Build for riscv64 — qemu-user for speed, real board for the final gate</li>
+    <li>Classify failures with <code>triage/classify.py</code> (missing-dep / toolchain / test-failure / upstream-bug / infra)</li>
+    <li>Patch recipe or upstream; iterate — one change per commit</li>
+    <li>Gate: clean install + import-test on target arch</li>
+    <li>Publish to PyPI / conda-forge / GH release; record in the index</li>
+  </ol>
+
+  <h2>Priority queue</h2>
+  <table>
+    <tr><th>Priority</th><th>Role</th><th>Packages</th></tr>
+    <tr><td class="k">1</td><td>build deps</td><td>cython, meson-python, pybind11</td></tr>
+    <tr><td class="k">2</td><td>core</td><td>numpy, scipy, pandas, scikit-learn</td></tr>
+    <tr><td class="k">3</td><td>domain</td><td>Biopython, pysam, rdkit, openbabel-wheel</td></tr>
+  </table>
+  <p>Machine-readable: <code>wheel-farm/recipes/index.json</code>. CI validates it.</p>
+
+  <h2>Agent triage loop</h2>
+  <p>
+    Every failure is classified before any patch is made. Agents follow
+    <code>wheel-farm/triage/prompts/agent-runbook.md</code>: reproduce →
+    classify → route by failure class → gate on import-test → record.
+    Hard rules: never silence a test, never commit generated artifacts,
+    stop and ask a human after repeated same-class failures.
+  </p>
+</main>
+<footer>
+  rvfoundry · MIT · github.com/rvfoundry/rvfoundry
+</footer>
+</body>
+</html>
