@@ -40,6 +40,15 @@ async function readAll(stream) {
 
 function fetchImpl(url, opts = {}) {
   return new Promise((resolve, reject) => {
+    if (url && typeof url === "object") {
+      // undici fetch accepts Request-like objects: unwrap to url + init
+      if (typeof url.url === "string") {
+        opts = { ...opts, method: opts.method || url.method || "GET", headers: opts.headers || url.headers, body: opts.body !== undefined ? opts.body : url.body };
+        url = url.url;
+      } else {
+        return reject(new TypeError("unsupported fetch input"));
+      }
+    }
     let u;
     try { u = new URL(url); } catch (e) { return reject(e); }
     const mod = u.protocol === "https:" ? https : http;
@@ -92,7 +101,7 @@ function fetchImpl(url, opts = {}) {
       };
       resolve(resp);
     });
-    req.on("error", reject);
+
     if (opts.signal) opts.signal.addEventListener("abort", () => req.destroy(new Error("Aborted")));
     if (opts.body) req.write(typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body));
     req.end();
