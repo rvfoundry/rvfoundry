@@ -1,0 +1,92 @@
+{
+  "packages": [
+    {
+      "name": "cython",
+      "role": "build-dep",
+      "status": "planned",
+      "priority": 1,
+      "failure_class": null,
+      "notes": "first-class build dependency for almost everything"
+    },
+    {
+      "name": "meson-python",
+      "role": "build-dep",
+      "status": "planned",
+      "priority": 1,
+      "failure_class": null,
+      "notes": "modern build backend (scipy, scikit-learn)"
+    },
+    {
+      "name": "pybind11",
+      "role": "build-dep",
+      "status": "planned",
+      "priority": 1,
+      "failure_class": null,
+      "notes": "C++ binding layer (rdkit, openbabel)"
+    },
+    {
+      "name": "numpy",
+      "role": "core",
+      "status": "planned",
+      "priority": 2,
+      "failure_class": null,
+      "notes": "riscv64 wheels in flight upstream (NEP 57); farm verifies + distributes"
+    },
+    {
+      "name": "scipy",
+      "role": "core",
+      "status": "planned",
+      "priority": 2,
+      "failure_class": null,
+      "notes": "needs scipy-openblas riscv64; BLAS backend choice matters (patched RVV)"
+    },
+    {
+      "name": "pandas",
+      "role": "core",
+      "status": "planned",
+      "priority": 2,
+      "failure_class": null,
+      "notes": ""
+    },
+    {
+      "name": "scikit-learn",
+      "role": "core",
+      "status": "planned",
+      "priority": 2,
+      "failure_class": null,
+      "notes": "needs meson-python + openblas"
+    },
+    {
+      "name": "Biopython",
+      "role": "domain",
+      "status": "planned",
+      "priority": 3,
+      "failure_class": null,
+      "notes": "genomics baseline"
+    },
+    {
+      "name": "pysam",
+      "role": "domain",
+      "status": "planned",
+      "priority": 3,
+      "failure_class": null,
+      "notes": "needs htslib cross/board build — classic failure case"
+    },
+    {
+      "name": "rdkit",
+      "role": "domain",
+      "status": "planned",
+      "priority": 3,
+      "failure_class": null,
+      "notes": "cheminformatics; Debian has it, PyPI wheel does not"
+    },
+    {
+      "name": "openbabel-wheel",
+      "role": "domain",
+      "status": "planned",
+      "priority": 3,
+      "failure_class": null,
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Collecting scipy
+  Downloading scipy-1.14.0.tar.gz (43.2 MB)
+  Installing build dependencies ... done
+  Getting requirements to build wheel ... done
+  Preparing metadata (pyproject.toml) ... done
+Building wheel for scipy (pyproject.toml) ... started
+  ERROR: Command errored out with exit status 1:
+  error: could not find library "openblas"
+  error: command '/usr/bin/gcc' failed with exit code 1
