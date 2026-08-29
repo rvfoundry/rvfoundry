@@ -1,6 +1,8 @@
 // fetch-shim.js — replacement global fetch for RISC-V Node builds where
 // undici is broken ("Response does not match the HTTP/1.1 protocol
 // (Invalid header value char)"). Uses the working http/https modules.
+// Supports true streaming (SSE) — resolves on response headers, body
+// chunks enqueue as they arrive.
 //
 // Load with: NODE_OPTIONS=--require=/home/bianbu/fetch-shim.js
 const http = require("http");
@@ -25,6 +27,17 @@ class Headers {
   entries() { return this._m.entries(); }
 }
 
+async function readAll(stream) {
+  const reader = stream.getReader();
+  const chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
 function fetchImpl(url, opts = {}) {
   return new Promise((resolve, reject) => {
     let u;
@@ -42,42 +55,42 @@ function fetchImpl(url, opts = {}) {
       method: opts.method || "GET",
       headers,
     }, (res) => {
-      const chunks = [];
-      res.on("data", (c) => chunks.push(c));
-      res.on("end", () => {
-        try {
-          let buf = Buffer.concat(chunks);
-          const enc = (res.headers["content-encoding"] || "").toLowerCase();
-          if (enc.includes("gzip")) buf = zlib.gunzipSync(buf);
-          else if (enc.includes("deflate")) buf = zlib.inflateSync(buf);
-          const status = res.statusCode || 0;
-          const location = res.headers.location;
-          const redir = opts._redir || 0;
-          if (status >= 300 && status < 400 && location && (opts.redirect === undefined || opts.redirect === "follow") && redir < 20) {
-            opts._redir = redir + 1;
-            return resolve(fetchImpl(new URL(location, u).toString(), opts));
-          }
-          const h = new Headers(res.headers);
-          const resp = {
-            status,
-            statusText: res.statusMessage || "",
-            ok: status >= 200 && status < 300,
-            headers: h,
-            url: u.toString(),
-            body: new ReadableStream({
-              start(controller) {
-                controller.enqueue(buf);
-                controller.close();
-              },
-            }),
-            async text() { return buf.toString("utf8"); },
-            async json() { return JSON.parse(buf.toString("utf8")); },
-            async arrayBuffer() { return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength); },
-            async clone() { return resp; },
-          };
-          resolve(resp);
-        } catch (e) { reject(e); }
+      const status = res.statusCode || 0;
+      const location = res.headers.location;
+      const redir = opts._redir || 0;
+      if (status >= 300 && status < 400 && location && (opts.redirect === undefined || opts.redirect === "follow") && redir < 20) {
+        res.resume(); // drain
+        opts._redir = redir + 1;
+        return resolve(fetchImpl(new URL(location, u).toString(), opts));
+      }
+      const h = new Headers(res.headers);
+      const enc = (res.headers["content-encoding"] || "").toLowerCase();
+      const src = enc.includes("gzip") ? res.pipe(zlib.createGunzip())
+               : enc.includes("deflate") ? res.pipe(zlib.createInflate())
+               : res;
+
+      let controller;
+      const body = new ReadableStream({
+        start(c) { controller = c; },
+        cancel() { req.destroy(); },
       });
+      src.on("data", (c) => { try { controller.enqueue(c); } catch (e) {} });
+      src.on("end", () => { try { controller.close(); } catch (e) {} });
+      src.on("error", (e) => { try { controller.error(e); } catch (_) {} });
+
+      const resp = {
+        status,
+        statusText: res.statusMessage || "",
+        ok: status >= 200 && status < 300,
+        headers: h,
+        url: u.toString(),
+        body,
+        async text() { return (await readAll(body)).toString("utf8"); },
+        async json() { return JSON.parse((await readAll(body)).toString("utf8")); },
+        async arrayBuffer() { const b = await readAll(body); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
+        async clone() { return resp; },
+      };
+      resolve(resp);
     });
     req.on("error", reject);
     if (opts.signal) opts.signal.addEventListener("abort", () => req.destroy(new Error("Aborted")));
