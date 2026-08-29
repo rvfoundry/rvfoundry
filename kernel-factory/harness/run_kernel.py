@@ -76,6 +76,22 @@ def run_qemu(binary: Path, vlen: int, n: int, reps: int) -> str:
     return out.stdout
 
 
+def run_local(n: int, reps: int) -> str:
+    """Build and run on the current machine — the board's native loop.
+    No ssh, no scp: edit here, gate here. Requires gcc with -march=rv64gcv."""
+    with tempfile.TemporaryDirectory(prefix="rvf-") as tmp:
+        tmp = Path(tmp)
+        for f in ["blas1.h", "axpy_scalar.c", "axpy_rvv.c",
+                  "dot_scalar.c", "dot_rvv.c", "driver.c"]:
+            shutil.copy(KERNELS / f, tmp / f)
+        shutil.copy(REPO / "harness" / "build_remote.sh", tmp / "build_remote.sh")
+        subprocess.run(["sh", "build_remote.sh"], cwd=tmp, check=True,
+                       capture_output=True)
+        out = subprocess.run([str(tmp / "kernel_bench"), str(n), str(reps)],
+                             check=True, capture_output=True, text=True)
+        return out.stdout
+
+
 def run_ssh(host: str, n: int, reps: int) -> str:
     """Build natively on the target board (its gcc, its hardware VLEN),
     then run. This is the truth gate — no cross-compile, no emulation."""
@@ -155,7 +171,7 @@ def record(row: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runner", choices=["qemu", "ssh"], default="qemu")
+    ap.add_argument("--runner", choices=["qemu", "ssh", "local"], default="qemu")
     ap.add_argument("--host", default="k1", help="ssh host for --runner ssh")
     ap.add_argument("--board", default="spacemit-x60")
     ap.add_argument("--vlen", type=int, default=256, help="qemu VLEN (bits)")
@@ -167,8 +183,10 @@ def main() -> int:
         if args.runner == "qemu":
             binary = build(Path(tmp))
             out = run_qemu(binary, args.vlen, args.n, args.reps)
-        else:
+        elif args.runner == "ssh":
             out = run_ssh(args.host, args.n, args.reps)
+        else:
+            out = run_local(args.n, args.reps)
 
     rows = parse(out)
     ok, verdicts = apply_gates(rows)
