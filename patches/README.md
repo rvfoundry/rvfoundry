@@ -1,63 +1,57 @@
-# pi (coding agent) on RISC-V K1 — fix patches
+# pi (coding agent) on RISC-V K1 — required fixes
 
 `pi` (@earendil-works/pi-coding-agent) fails with "Connection error." on
-riscv64 boards (bianbu_k1, Node 24 unofficial-builds). Three independent
-root causes, all fixed:
+riscv64 boards. Two independent issues, two fixes:
 
-## 1. Broken undici on riscv64 (transport)
+## 1. Transport: broken undici fetch on riscv64 — NO PATCH NEEDED
 
-Both Node's built-in undici and pi's **bundled** undici reject valid HTTP
-responses with:
+Node 24 riscv64 builds (and pi's **bundled** undici) default to the llhttp
+**SIMD WASM** parser, which misparses valid HTTP/1.1 responses on riscv64
+("Invalid header value char"). The non-SIMD parser works.
 
-```
-Response does not match the HTTP/1.1 protocol (Invalid header value char)
-```
-
-This is a riscv64 build bug (the native `http` module works fine). pi wires
-its OpenAI SDK to the bundled undici, and also calls `undici.install()` to
-replace the global fetch.
-
-**Fix:** `kernel-factory/harness/fetch-shim.js` — a replacement global fetch
-built on the working `http`/`https` modules (streaming SSE, Request-object
-input, redirects, gzip). Load via `NODE_OPTIONS=--require=...`.
-
-Then patch the installed bundle so pi keeps using it:
-
-| Patch | File (inside `node_modules/@earendil-works/pi-coding-agent/dist/bundle/`) | Change |
-|---|---|---|
-| A | `chunks/chunk-OMWWHBTG.js` | `...globalThis.fetch===originalGlobalFetch:...)&&(undici.install?...` → `...false&&(undici.install?...` — stop pi from replacing the shim with broken undici |
-| B | `chunks/chunk-OMWWHBTG.js` | `module.exports={fetch:fetch2,...}` → fetch delegates to `globalThis.fetch` when present |
-
-## 2. DeepSeek requires reasoning_content echo
-
-DeepSeek's thinking mode returns 400 on follow-up calls unless the previous
-`reasoning_content` is passed back. pi sends `reasoning_content: ""` instead
-of the stored thinking text.
-
-**Fix (patch C):** `chunks/openai-completions-ERMU2SS7.js`:
-
-```diff
--compat.requiresReasoningContentOnAssistantMessages&&model.reasoning&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content="")
-+compat.requiresReasoningContentOnAssistantMessages&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content=typeof nonEmptyThinkingBlocks!="undefined"&&nonEmptyThinkingBlocks.length?nonEmptyThinkingBlocks.map((e)=>e.thinking).filter((e)=>typeof e==="string").join("\n"):"")
-```
-
-(The unminified equivalent in `node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js` can be patched the same way; the bundle is what actually runs.)
-
-## Re-applying
-
-All patches live in `node_modules` — any `npm update`/reinstall of pi wipes
-them. Re-apply with `python3 patches/apply_pi_patches.py` (to be written) or
-by hand per the table above.
-
-## Wrapper
-
-`~/bin/pi`:
+**Fix (env var, no code change):**
 
 ```sh
-#!/bin/sh
-export NODE_OPTIONS=--require=/home/bianbu/fetch-shim.js
-exec /home/bianbu/node24/bin/node /home/bianbu/node24/lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js "$@"
+export UNDICI_NO_WASM_SIMD=1
 ```
 
-Requires Node >= 22 (pi engines): `~/node24` = Node v24.20.0 linux-riscv64
-from unofficial-builds.nodejs.org.
+The `~/bin/pi` wrapper on the board already sets this. Applies to any
+Node-based tool on riscv64 (dsh etc.).
+
+## 2. DeepSeek protocol: `reasoning_content` echo — PATCH REQUIRED
+
+DeepSeek thinking mode requires the assistant's previous thinking text to be
+sent back as `reasoning_content` on the next request. pi sends `""` → API
+returns 400 → "Connection error." on every follow-up / tool call.
+
+**Patch** (one line, applied to the installed bundle):
+
+File: `dist/bundle/chunks/openai-completions-ERMU2SS7.js` (pi 0.84.4; filename
+may change between releases — locate `requiresReasoningContentOnAssistantMessages`)
+
+Replace:
+
+```js
+compat.requiresReasoningContentOnAssistantMessages&&model.reasoning&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content="")
+```
+
+with:
+
+```js
+compat.requiresReasoningContentOnAssistantMessages&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content=typeof nonEmptyThinkingBlocks!="undefined"&&nonEmptyThinkingBlocks.length?nonEmptyThinkingBlocks.map((e)=>e.thinking).filter((e)=>typeof e==="string").join("\n"):"")
+```
+
+Apply idempotently: `python3 patches/apply_pi_patches.py` (run on the board).
+
+## Repro
+
+```
+UNDICI_NO_WASM_SIMD=1 pi -p "list files in this directory, then answer yes"
+# -> lists files, answers Yes.  (before fix: first call OK, follow-up "Connection error.")
+```
+
+## Notes
+
+- Patches live in node_modules (bundle chunks) — re-apply after any `pi` upgrade.
+- The fetch-shim (`kernel-factory/harness/fetch-shim.js`) is no longer needed
+  for pi; it remains as a fallback if the non-SIMD parser is ever removed.

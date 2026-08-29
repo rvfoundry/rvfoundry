@@ -1,39 +1,47 @@
 #!/usr/bin/env python3
-"""Re-apply the pi-on-riscv64 patches to an installed pi package.
+"""Apply the pi-on-riscv64 DeepSeek reasoning_content patch to an installed pi.
 
 Usage: python3 apply_pi_patches.py [pi-package-root]
 
 Default root: ~/node24/lib/node_modules/@earendil-works/pi-coding-agent
-Safe to run twice (idempotent)."""
-import sys, os
+
+Transport fix (UNDICI_NO_WASM_SIMD=1) needs no patch — set the env var.
+
+See README.md in this directory for details.
+"""
+import glob
+import os
+import sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
     "~/node24/lib/node_modules/@earendil-works/pi-coding-agent")
-BUNDLE = os.path.join(ROOT, "dist/bundle")
-CHUNK = os.path.join(BUNDLE, "chunks/chunk-OMWWHBTG.js")
-OAC = os.path.join(BUNDLE, "chunks/openai-completions-ERMU2SS7.js")
 
-def patch_file(path, old, new, label):
-    src = open(path).read()
-    n = src.count(old)
-    if n == 0 and new in src:
-        print(f"  {label}: already applied")
-        return
-    assert n == 1, f"{label}: expected 1 match, got {n}"
-    open(path, "w").write(src.replace(old, new))
-    print(f"  {label}: applied")
+OLD = ('compat.requiresReasoningContentOnAssistantMessages&&model.reasoning&&'
+       'assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content="")')
+NEW = ('compat.requiresReasoningContentOnAssistantMessages&&'
+       'assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content='
+       'typeof nonEmptyThinkingBlocks!="undefined"&&nonEmptyThinkingBlocks.length?'
+       'nonEmptyThinkingBlocks.map((e)=>e.thinking).filter((e)=>typeof e==="string")'
+       '.join("\\n"):"")')
 
-print("Patching pi bundle...")
-patch_file(CHUNK,
-    "(installedGlobalFetch===void 0?globalThis.fetch===originalGlobalFetch:globalThis.fetch===installedGlobalFetch)&&(undici.install?.(),installedGlobalFetch=globalThis.fetch)",
-    "false&&(undici.install?.(),installedGlobalFetch=globalThis.fetch)",
-    "A: block undici.install()")
-patch_file(CHUNK,
-    "module.exports={fetch:fetch2,Fetch,fetching,finalizeAndReportTiming}",
-    "module.exports={fetch:(...a)=>{if(typeof globalThis.fetch===\"function\")return globalThis.fetch(...a);return fetch2(...a)},Fetch,fetching,finalizeAndReportTiming}",
-    "B: undici fetch delegates to global fetch")
-patch_file(OAC,
-    "compat.requiresReasoningContentOnAssistantMessages&&model.reasoning&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content=\"\")",
-    "compat.requiresReasoningContentOnAssistantMessages&&assistantMsg.reasoning_content===void 0&&(assistantMsg.reasoning_content=typeof nonEmptyThinkingBlocks!=\"undefined\"&&nonEmptyThinkingBlocks.length?nonEmptyThinkingBlocks.map((e)=>e.thinking).filter((e)=>typeof e===\"string\").join(\"\\n\"):\"\")",
-    "C: echo reasoning_content for DeepSeek")
-print("Done.")
+
+def main():
+    candidates = glob.glob(os.path.join(ROOT, "dist/bundle/chunks/openai-completions-*.js"))
+    applied = False
+    for path in candidates:
+        src = open(path).read()
+        if OLD in src:
+            open(path, "w").write(src.replace(OLD, NEW, 1))
+            print(f"patched: {path}")
+            applied = True
+        elif NEW in src:
+            print(f"already patched: {path}")
+            applied = True
+        else:
+            print(f"no match (version drift?): {path}")
+    if not applied:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
