@@ -26,4 +26,12 @@ results).
 
 ## Status
 
-Catalog defined. Empty until generators land.
+axpy + dot landed with gate runner (`harness/run_kernel.py`). Generators and
+the remaining catalog (DGEMM, stencil SpMV, FFT codelets) are next. Run the
+gates with:
+
+```
+python3 harness/run_kernel.py --runner qemu --vlen 256     # advisory
+python3 harness/run_kernel.py --runner ssh --host k1 --board spacemit-x60  # truth
+```
+
