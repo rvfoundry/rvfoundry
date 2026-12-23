@@ -14,7 +14,7 @@ double dot_rvv(size_t n, const double *x, const double *y) {
         size_t vl = __riscv_vsetvl_e64m1(n - i);
         vfloat64m1_t xv = __riscv_vle64_v_f64m1(x + i, vl);
         vfloat64m1_t yv = __riscv_vle64_v_f64m1(y + i, vl);
-        acc = __riscv_vfmacc_vv_f64m1(acc, xv, yv, vl);
+        acc = __riscv_vfmacc_vv_f64m1_tu(acc, xv, yv, vl);
     }
     /* Tail lanes of acc are 0.0 (vfmv init), so reducing all vlmax lanes
      * is exact — the partial-tails contribute zero. */
